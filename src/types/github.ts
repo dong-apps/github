@@ -265,3 +265,17 @@ export interface AiSearchPlan {
   explanation: string;
   fallbackNotice?: string;
 }
+
+export interface GitHubTreeItem {
+  path: string;
+  mode: string;
+  type: 'blob' | 'tree' | 'commit';
+  sha: string;
+  size?: number;
+}
+
+export interface GitHubTreeResponse {
+  sha: string;
+  truncated: boolean;
+  tree: GitHubTreeItem[];
+}

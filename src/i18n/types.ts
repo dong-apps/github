@@ -236,4 +236,45 @@ export interface TranslationDict {
   aiModalSave: string;
   aiModalClear: string;
   aiModalSaved: string;
+
+  // Phase 2: File Explorer (ZIP & Copy for AI)
+  filesTitle: string;
+  filesSubtitle: string;
+  filesLoadBtn: string;
+  filesLoading: string;
+  filesError: string;
+  filesFilterPlaceholder: string;
+  filesRootLabel: string;
+  filesTruncatedNotice: string;
+  filesSelectedSummary: string;
+  filesClearSelection: string;
+  filesDownloadZipBtn: string;
+  filesCopyForAiBtn: string;
+  filesWorkingProgress: string;
+  filesZipDone: string;
+  filesAiCopied: string;
+  filesFolderZipTitle: string;
+  filesLimitZipError: string;
+  filesLimitAiError: string;
+  filesNoTextFilesError: string;
+  filesFetchFailed: string;
+  filesEmptyDir: string;
+
+  // Phase 2: Share Card PNG & README Badge
+  shareCardBtn: string;
+  shareModalTitle: string;
+  shareModalDesc: string;
+  shareDownloadPng: string;
+  shareCopyImage: string;
+  shareImageCopied: string;
+  shareReadmeBadgeLabel: string;
+  shareCopyBadge: string;
+  shareBadgeCopied: string;
+  shareStarsLabel: string;
+  shareForksLabel: string;
+  shareLicenseLabel: string;
+  shareReleaseLabel: string;
+  shareUpdatedLabel: string;
+  shareNoRelease: string;
+  shareNoLicense: string;
 }
