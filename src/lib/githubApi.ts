@@ -6,6 +6,7 @@ import type {
   GitHubRelease,
   GitHubRepo,
   GitHubSearchResponse,
+  GitHubTreeResponse,
   InspectionResult,
   RateLimitInfo,
   SortOption,
@@ -375,4 +376,64 @@ export async function fetchLatestReleaseSummary(
   }
   const latest = releases.find((r) => !r.draft && !r.prerelease) ?? releases.find((r) => !r.draft) ?? null;
   return latest ? { tag: latest.tag_name, url: latest.html_url } : { tag: null, url: null };
+}
+
+export async function fetchRepositoryTree(
+  owner: string,
+  repoName: string,
+  branch: string,
+): Promise<GitHubTreeResponse> {
+  const authTag = getStoredToken() ? 'auth' : 'anon';
+  const cacheKey = `tree:${authTag}:${owner.toLowerCase()}/${repoName.toLowerCase()}:${branch}`;
+  const cached = readCache<GitHubTreeResponse>(cacheKey);
+  if (cached) return cached;
+
+  const encoded = `${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}`;
+  const data = await githubFetch<GitHubTreeResponse>(
+    `/repos/${encoded}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+  );
+  if (!data || !Array.isArray(data.tree)) {
+    throw new GitHubApiError('Unable to load repository file tree', 404);
+  }
+  writeCache(cacheKey, data, 15 * 60 * 1000);
+  return data;
+}
+
+export async function fetchRawFileBytes(
+  owner: string,
+  repoName: string,
+  branch: string,
+  filePath: string,
+): Promise<Uint8Array> {
+  const encodedPath = filePath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+
+  const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/${encodeURIComponent(branch)}/${encodedPath}`;
+  const rawRes = await fetch(rawUrl);
+  if (rawRes.ok) {
+    return new Uint8Array(await rawRes.arrayBuffer());
+  }
+
+  // Fallback for private repositories when user has provided a PAT
+  const token = getStoredToken();
+  if (token) {
+    const apiRes = await fetch(
+      `${API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`,
+      {
+        headers: {
+          Accept: 'application/vnd.github.raw+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      },
+    );
+    updateRateLimitFromHeaders(apiRes.headers, true);
+    if (apiRes.ok) {
+      return new Uint8Array(await apiRes.arrayBuffer());
+    }
+  }
+
+  throw new GitHubApiError(`Failed to fetch ${filePath}`, rawRes.status);
 }
