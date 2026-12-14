@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: gh-pages-deploy
+  group: deploy-production
   cancel-in-progress: false
 
 jobs:
@@ -73,22 +73,34 @@ jobs:
             git worktree add --orphan -b gh-pages gh-pages-site
           fi
 
-      - name: Sync production build to root (preserve staging/ and pr-*/)
-        run: |
-          node .github/scripts/publish-subpath.mjs \
-            --mode publish \
-            --subpath root \
-            --dist dist \
-            --worktree gh-pages-site
-
-      - name: Commit and push gh-pages
+      - name: Sync & push production build to root (preserve staging/ and pr-*/)
         shell: bash
-        working-directory: gh-pages-site
         run: |
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to publish."
-          else
-            git commit -m "chore(production): deploy ${{ github.sha }}"
-            git push origin gh-pages
-          fi
+          for attempt in 1 2 3 4 5; do
+            node .github/scripts/publish-subpath.mjs \
+              --mode publish \
+              --subpath root \
+              --dist dist \
+              --worktree gh-pages-site
+            (
+              cd gh-pages-site
+              git add -A
+              if git diff --cached --quiet; then
+                echo "No changes to publish."
+                exit 0
+              fi
+              git commit -m "chore(production): deploy ${{ github.sha }}"
+              git push origin gh-pages
+            ) && break
+            if [ "$attempt" -eq 5 ]; then
+              echo "Failed to push gh-pages after 5 attempts."
+              exit 1
+            fi
+            echo "gh-pages push raced (attempt $attempt); refreshing remote branch and retrying..."
+            (
+              cd gh-pages-site
+              git fetch origin gh-pages
+              git reset --hard origin/gh-pages
+            )
+            sleep 2
+          done

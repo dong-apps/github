@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: gh-pages-deploy
+  group: deploy-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
@@ -76,25 +76,37 @@ jobs:
             git worktree add --orphan -b gh-pages gh-pages-site
           fi
 
-      - name: Sync preview build into subpath
-        run: |
-          node .github/scripts/publish-subpath.mjs \
-            --mode publish \
-            --subpath "${{ steps.meta.outputs.subpath }}" \
-            --dist dist \
-            --worktree gh-pages-site
-
-      - name: Commit and push gh-pages
+      - name: Sync & push preview build into subpath
         shell: bash
-        working-directory: gh-pages-site
         run: |
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to publish."
-          else
-            git commit -m "chore(preview): deploy PR #${{ github.event.pull_request.number }} (${{ github.event.pull_request.head.sha }})"
-            git push origin gh-pages
-          fi
+          for attempt in 1 2 3 4 5; do
+            node .github/scripts/publish-subpath.mjs \
+              --mode publish \
+              --subpath "${{ steps.meta.outputs.subpath }}" \
+              --dist dist \
+              --worktree gh-pages-site
+            (
+              cd gh-pages-site
+              git add -A
+              if git diff --cached --quiet; then
+                echo "No changes to publish."
+                exit 0
+              fi
+              git commit -m "chore(preview): deploy PR #${{ github.event.pull_request.number }} (${{ github.event.pull_request.head.sha }})"
+              git push origin gh-pages
+            ) && break
+            if [ "$attempt" -eq 5 ]; then
+              echo "Failed to push gh-pages after 5 attempts."
+              exit 1
+            fi
+            echo "gh-pages push raced (attempt $attempt); refreshing remote branch and retrying..."
+            (
+              cd gh-pages-site
+              git fetch origin gh-pages
+              git reset --hard origin/gh-pages
+            )
+            sleep 2
+          done
 
       - name: Comment Preview URL on PR
         uses: actions/github-script@v7

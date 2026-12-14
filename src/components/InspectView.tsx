@@ -11,6 +11,7 @@ import {
   ExternalLink,
   GitCommitHorizontal,
   GitFork,
+  Image as ImageIcon,
   Loader2,
   RefreshCw,
   Scale,
@@ -39,6 +40,8 @@ import { ForkRadarCard } from './ForkRadarCard';
 import { BookmarkletBar } from './BookmarkletBar';
 import { HistoryWatchlistPanel } from './HistoryWatchlistPanel';
 import { TopIssuesCard } from './TopIssuesCard';
+import { FileExplorerCard } from './FileExplorerCard';
+import { ShareCardModal } from './ShareCardModal';
 
 const EXAMPLE_REPOS = [
   'cli/cli',
@@ -68,6 +71,7 @@ export function InspectView({
     isRateLimit: boolean;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(() => getHistory());
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => getWatchlist());
 
@@ -490,6 +494,20 @@ export function InspectView({
 
                       <button
                         type="button"
+                        onClick={() => setShareOpen(true)}
+                        className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--accent-green-bg)',
+                          borderColor: 'color-mix(in srgb, var(--accent-green) 40%, transparent)',
+                          color: 'var(--accent-green)',
+                        }}
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>{t('shareCardBtn')}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={handleCopyShareLink}
                         className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                         style={{
@@ -578,6 +596,9 @@ export function InspectView({
 
           {/* Smart Direct Download Card */}
           <DownloadCard repo={result.repo} release={result.latestRelease} />
+
+          {/* Selective File Explorer: Subfolder ZIP & Copy for AI */}
+          <FileExplorerCard repo={result.repo} />
 
           {/* Score Breakdown Signals Grid */}
           <section className="surface-card rounded-2xl p-5 sm:p-6">
@@ -694,6 +715,13 @@ export function InspectView({
               </div>
             )}
           </section>
+
+          <ShareCardModal
+            open={shareOpen}
+            result={result}
+            verdictTitle={getVerdictStyle(result.health.verdict).title}
+            onClose={() => setShareOpen(false)}
+          />
         </div>
       )}
     </div>
