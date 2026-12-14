@@ -206,3 +206,62 @@ export interface DiscoverFilters {
   excludeArchived: boolean;
   sort: SortOption;
 }
+
+export interface GitHubIssueLabel {
+  id: number;
+  name: string;
+  color: string;
+}
+
+export interface GitHubIssue {
+  id: number;
+  number: number;
+  title: string;
+  html_url: string;
+  state: string;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  labels: GitHubIssueLabel[];
+  reactions?: {
+    total_count: number;
+    '+1': number;
+  };
+}
+
+export interface HistoryEntry {
+  fullName: string;
+  score: number;
+  verdict: VerdictLevel;
+  latestTag: string | null;
+  language: string | null;
+  stars: number;
+  inspectedAt: number;
+}
+
+export interface WatchlistEntry {
+  fullName: string;
+  savedTag: string | null;
+  latestTag: string | null;
+  latestReleaseUrl: string | null;
+  hasNewRelease: boolean;
+  addedAt: number;
+  lastCheckedAt: number | null;
+}
+
+export type AiProviderType = 'none' | 'gemini' | 'openai';
+
+export interface AiConfig {
+  provider: AiProviderType;
+  apiKey: string;
+  model?: string;
+  baseUrl?: string;
+}
+
+export interface AiSearchPlan {
+  filters: DiscoverFilters;
+  query: string;
+  engine: 'local' | 'llm';
+  explanation: string;
+  fallbackNotice?: string;
+}

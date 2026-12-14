@@ -2,6 +2,7 @@ import type {
   ForkCompareResult,
   GitHubCommit,
   GitHubFork,
+  GitHubIssue,
   GitHubRelease,
   GitHubRepo,
   GitHubSearchResponse,
@@ -327,4 +328,51 @@ export async function searchRepositories(
 
   writeCache(cacheKey, data, 5 * 60 * 1000);
   return data;
+}
+
+interface GitHubIssueSearchResponse {
+  total_count: number;
+  items: GitHubIssue[];
+}
+
+export async function fetchTopUpvotedIssues(
+  owner: string,
+  repoName: string,
+): Promise<GitHubIssue[]> {
+  const authTag = getStoredToken() ? 'auth' : 'anon';
+  const cacheKey = `top-issues:${authTag}:${owner.toLowerCase()}/${repoName.toLowerCase()}`;
+  const cached = readCache<GitHubIssue[]>(cacheKey);
+  if (cached) return cached;
+
+  const q = `repo:${owner}/${repoName} is:issue is:open`;
+  const params = new URLSearchParams({
+    q,
+    sort: 'reactions-+1',
+    order: 'desc',
+    per_page: '5',
+  });
+
+  const data = await githubFetch<GitHubIssueSearchResponse>(
+    `/search/issues?${params.toString()}`,
+  );
+  const items = Array.isArray(data?.items) ? data.items : [];
+  writeCache(cacheKey, items, 15 * 60 * 1000);
+  return items;
+}
+
+export async function fetchLatestReleaseSummary(
+  fullName: string,
+): Promise<{ tag: string | null; url: string | null }> {
+  const [owner, repo] = fullName.split('/');
+  if (!owner || !repo) return { tag: null, url: null };
+  const encoded = `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const releases = await githubFetch<GitHubRelease[]>(
+    `/repos/${encoded}/releases?per_page=3`,
+    true,
+  );
+  if (!releases || releases.length === 0) {
+    return { tag: null, url: null };
+  }
+  const latest = releases.find((r) => !r.draft && !r.prerelease) ?? releases.find((r) => !r.draft) ?? null;
+  return latest ? { tag: latest.tag_name, url: latest.html_url } : { tag: null, url: null };
 }
