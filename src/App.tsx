@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { I18nProvider, useI18n } from './i18n';
 import { EnvironmentBanner } from './components/EnvironmentBanner';
+import { GitHubCorner } from './components/GitHubCorner';
 import { Header, type AppTab } from './components/Header';
 import { InspectView } from './components/InspectView';
 import { DiscoverView } from './components/DiscoverView';
@@ -79,6 +80,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <GitHubCorner />
       <EnvironmentBanner />
       <Header
         activeTab={route.tab}
@@ -114,7 +116,18 @@ function AppShell() {
         }}
       >
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>{t('footerNote')}</span>
+          <span>
+            {t('footerNote')} ·{' '}
+            <a
+              href="https://github.com/shipbrew"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold hover:underline"
+              style={{ color: 'var(--accent-blue)' }}
+            >
+              ShipBrew
+            </a>
+          </span>
           <span className="mono">{t('footerZeroBackend')}</span>
         </div>
       </footer>
