@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
+  Bell,
+  BellRing,
   Check,
   CheckCircle2,
   Clock,
@@ -18,12 +20,25 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import type { HealthSignal, InspectionResult } from '../types/github';
+import type { HealthSignal, HistoryEntry, InspectionResult, WatchlistEntry } from '../types/github';
 import { GitHubApiError, inspectRepository, parseRepoInput } from '../lib/githubApi';
 import { isBotCommit } from '../lib/healthEngine';
 import { formatCompactNumber, formatRelativeDate } from '../lib/formatters';
+import {
+  acknowledgeWatchUpdate,
+  clearHistory,
+  getHistory,
+  getWatchlist,
+  isWatched,
+  recordHistory,
+  removeWatchRepo,
+  toggleWatchRepo,
+} from '../lib/userLists';
 import { DownloadCard } from './DownloadCard';
 import { ForkRadarCard } from './ForkRadarCard';
+import { BookmarkletBar } from './BookmarkletBar';
+import { HistoryWatchlistPanel } from './HistoryWatchlistPanel';
+import { TopIssuesCard } from './TopIssuesCard';
 
 const EXAMPLE_REPOS = [
   'cli/cli',
@@ -53,6 +68,8 @@ export function InspectView({
     isRateLimit: boolean;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>(() => getHistory());
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => getWatchlist());
 
   const runInspect = useCallback(
     async (fullName: string, forceRefresh = false) => {
@@ -68,6 +85,8 @@ export function InspectView({
         const data = await inspectRepository(parsed.owner, parsed.repo, forceRefresh);
         setResult(data);
         setInput(data.repo.full_name);
+        setHistory(recordHistory(data));
+        setWatchlist(acknowledgeWatchUpdate(data.repo.full_name, data.latestRelease?.tag_name ?? null));
       } catch (err) {
         setResult(null);
         if (err instanceof GitHubApiError) {
@@ -292,6 +311,22 @@ export function InspectView({
         </div>
       </section>
 
+      {/* Bookmarklet Bar */}
+      <BookmarkletBar />
+
+      {/* Local History & Watchlist Panel */}
+      <HistoryWatchlistPanel
+        history={history}
+        watchlist={watchlist}
+        onSelectRepo={onSelectRepo}
+        onClearHistory={() => {
+          clearHistory();
+          setHistory([]);
+        }}
+        onRemoveWatch={(fullName) => setWatchlist(removeWatchRepo(fullName))}
+        onWatchlistUpdated={setWatchlist}
+      />
+
       {/* Loading State */}
       {loading && (
         <div className="surface-card rounded-2xl p-10 flex flex-col items-center justify-center gap-3 text-center">
@@ -429,6 +464,30 @@ export function InspectView({
 
                     {/* Actions */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {(() => {
+                        const watched = isWatched(result.repo.full_name, watchlist);
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const { list } = toggleWatchRepo(result);
+                              setWatchlist(list);
+                            }}
+                            className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            style={{
+                              backgroundColor: watched ? 'var(--accent-amber-bg)' : 'var(--bg-subtle)',
+                              borderColor: watched
+                                ? 'color-mix(in srgb, var(--accent-amber) 45%, transparent)'
+                                : 'var(--border-default)',
+                              color: watched ? 'var(--accent-amber)' : 'var(--text-primary)',
+                            }}
+                          >
+                            {watched ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
+                            <span>{watched ? t('watchlistWatchingBtn') : t('watchlistAddBtn')}</span>
+                          </button>
+                        );
+                      })()}
+
                       <button
                         type="button"
                         onClick={handleCopyShareLink}
@@ -573,6 +632,9 @@ export function InspectView({
               })}
             </div>
           </section>
+
+          {/* Top 5 Most-Upvoted Open Issues (On-demand) */}
+          <TopIssuesCard repo={result.repo} />
 
           {/* Active Fork Radar */}
           <ForkRadarCard
