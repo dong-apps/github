@@ -1,0 +1,177 @@
+export type LocaleCode =
+  | 'en'
+  | 'zh-CN'
+  | 'zh-TW'
+  | 'ja'
+  | 'ko'
+  | 'es'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'ru';
+
+export interface LocaleMeta {
+  code: LocaleCode;
+  nativeName: string;
+}
+
+export interface TranslationDict {
+  appName: string;
+  appTagline: string;
+  navInspect: string;
+  navDiscover: string;
+  envPreviewBanner: string;
+  envStagingBanner: string;
+  envProductionLabel: string;
+  themeLight: string;
+  themeDark: string;
+  themeSystem: string;
+  langAuto: string;
+  apiQuotaLabel: string;
+  apiQuotaAuthed: string;
+  tokenBtn: string;
+
+  // Inspect Hero & Search
+  inspectTitle: string;
+  inspectSubtitle: string;
+  inspectPlaceholder: string;
+  inspectSubmit: string;
+  inspectExamplesLabel: string;
+  inspectInvalidUrl: string;
+  inspectCachedNotice: string;
+  inspectRefresh: string;
+  inspectShareLink: string;
+  inspectLinkCopied: string;
+  inspectOpenGitHub: string;
+
+  // Verdict
+  verdictHealthyTitle: string;
+  verdictCautionTitle: string;
+  verdictRiskTitle: string;
+  verdictReasonHealthy: string;
+  verdictReasonSlowing: string;
+  verdictReasonStale: string;
+  verdictReasonStaleWithFork: string;
+  verdictReasonArchived: string;
+  verdictReasonArchivedWithFork: string;
+  scoreLabel: string;
+  scoreBreakdownTitle: string;
+
+  // Signals
+  signalArchivedLabel: string;
+  signalArchivedDetail: string;
+  signalActivityLabel: string;
+  signalActivityDetail: string;
+  signalReleasesLabel: string;
+  signalReleasesDetail: string;
+  signalReleasesNone: string;
+  signalLicenseLabel: string;
+  signalLicenseDetail: string;
+  signalLicenseNone: string;
+  signalCommunityLabel: string;
+  signalCommunityDetail: string;
+  signalCommitsLabel: string;
+  signalCommitsDetail: string;
+  signalCommitsNone: string;
+
+  // Download Card
+  downloadCardTitle: string;
+  downloadDetectedPlatform: string;
+  downloadRecommendedBadge: string;
+  downloadPrimaryCta: string;
+  downloadAllAssets: string;
+  downloadHideAssets: string;
+  downloadMoreForOs: string;
+  downloadOtherPlatforms: string;
+  downloadChecksums: string;
+  downloadNoReleaseTitle: string;
+  downloadNoReleaseDesc: string;
+  downloadNoAssetsDesc: string;
+  downloadSourceZip: string;
+  downloadViewRelease: string;
+  downloadPrereleaseBadge: string;
+  downloadCountLabel: string;
+  downloadReleaseDate: string;
+
+  // Fork Radar
+  forkCardTitle: string;
+  forkCardSubtitle: string;
+  forkFresherBadge: string;
+  forkEmptyTitle: string;
+  forkEmptyDesc: string;
+  forkInspectBtn: string;
+  forkCompareBtn: string;
+  forkComparing: string;
+  forkAheadBehind: string;
+  forkEven: string;
+  forkCompareError: string;
+  forkUpdatedAt: string;
+
+  // Recent Commits
+  commitsTitle: string;
+  commitsBotBadge: string;
+  commitsEmpty: string;
+
+  // Discover View
+  discoverTitle: string;
+  discoverSubtitle: string;
+  discoverPresetsLabel: string;
+  presetActiveTools: string;
+  presetRisingGems: string;
+  presetAiOpenSource: string;
+  presetDesktopApps: string;
+  filterKeywordLabel: string;
+  filterKeywordPlaceholder: string;
+  filterLanguageLabel: string;
+  filterLanguageAll: string;
+  filterUpdatedLabel: string;
+  filterUpdatedAny: string;
+  filterUpdated30d: string;
+  filterUpdated90d: string;
+  filterUpdated180d: string;
+  filterUpdated365d: string;
+  filterStarsLabel: string;
+  filterStarsAny: string;
+  filterStarsRising: string;
+  filterLicenseLabel: string;
+  filterLicenseAny: string;
+  filterSortLabel: string;
+  filterSortBest: string;
+  filterSortStars: string;
+  filterSortUpdated: string;
+  filterSortForks: string;
+  filterExcludeArchived: string;
+  discoverSearchBtn: string;
+  discoverResetBtn: string;
+  discoverGeneratedQuery: string;
+  discoverCopyQuery: string;
+  discoverOpenOnGitHub: string;
+  discoverResultsCount: string;
+  discoverInspectAction: string;
+  discoverNoResults: string;
+  discoverPrevPage: string;
+  discoverNextPage: string;
+  discoverPageLabel: string;
+
+  // Token Modal
+  tokenModalTitle: string;
+  tokenModalDesc: string;
+  tokenModalPrivacy: string;
+  tokenModalInputLabel: string;
+  tokenModalPlaceholder: string;
+  tokenModalCreateLink: string;
+  tokenModalSave: string;
+  tokenModalClear: string;
+  tokenModalClose: string;
+  tokenModalSaved: string;
+
+  // Errors & Misc
+  errorNotFound: string;
+  errorRateLimit: string;
+  errorRateLimitCta: string;
+  errorGeneric: string;
+  loadingInspect: string;
+  loadingDiscover: string;
+  footerNote: string;
+  footerZeroBackend: string;
+}

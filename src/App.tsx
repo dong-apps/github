@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useState } from 'react';
+import { I18nProvider, useI18n } from './i18n';
+import { EnvironmentBanner } from './components/EnvironmentBanner';
+import { Header, type AppTab } from './components/Header';
+import { InspectView } from './components/InspectView';
+import { DiscoverView } from './components/DiscoverView';
+import { TokenModal } from './components/TokenModal';
+import { getStoredToken, subscribeRateLimit } from './lib/githubApi';
+import { applyTheme, getStoredTheme, toggleQuickTheme, type ThemeMode } from './lib/theme';
+import type { RateLimitInfo } from './types/github';
+
+function readInitialRoute(): { tab: AppTab; repo: string | null } {
+  const params = new URLSearchParams(window.location.search);
+  const repo = params.get('repo')?.trim() || null;
+  const tabParam = params.get('tab');
+  const tab: AppTab = tabParam === 'discover' && !repo ? 'discover' : 'inspect';
+  return { tab, repo };
+}
+
+function AppShell() {
+  const { t } = useI18n();
+  const [route, setRoute] = useState(readInitialRoute);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredTheme());
+  const [rateLimit, setRateLimit] = useState<RateLimitInfo | null>(null);
+  const [hasToken, setHasToken] = useState<boolean>(() => Boolean(getStoredToken()));
+  const [tokenModalOpen, setTokenModalOpen] = useState(false);
+
+  // Subscribe to GitHub API rate limit updates
+  useEffect(() => subscribeRateLimit(setRateLimit), []);
+
+  // Keep theme synced across tabs
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'color-scheme') {
+        const next = getStoredTheme();
+        setThemeMode(next);
+        applyTheme(next);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Browser back/forward navigation support
+  useEffect(() => {
+    const onPopState = () => setRoute(readInitialRoute());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback((nextTab: AppTab, nextRepo: string | null) => {
+    const url = new URL(window.location.href);
+    if (nextRepo) {
+      url.searchParams.set('repo', nextRepo);
+      url.searchParams.delete('tab');
+    } else if (nextTab === 'discover') {
+      url.searchParams.delete('repo');
+      url.searchParams.set('tab', 'discover');
+    } else {
+      url.searchParams.delete('repo');
+      url.searchParams.delete('tab');
+    }
+    window.history.pushState(null, '', url.toString());
+    setRoute({ tab: nextTab, repo: nextRepo });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleToggleTheme = () => {
+    setThemeMode((current) => toggleQuickTheme(current));
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <EnvironmentBanner />
+      <Header
+        activeTab={route.tab}
+        onSelectTab={(tab) => navigate(tab, tab === 'inspect' ? route.repo : null)}
+        themeMode={themeMode}
+        onToggleTheme={handleToggleTheme}
+        rateLimit={rateLimit}
+        hasToken={hasToken}
+        onOpenTokenModal={() => setTokenModalOpen(true)}
+      />
+
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {route.tab === 'inspect' ? (
+          <InspectView
+            selectedRepo={route.repo}
+            onSelectRepo={(fullName) => navigate('inspect', fullName)}
+            onOpenTokenModal={() => setTokenModalOpen(true)}
+          />
+        ) : (
+          <DiscoverView
+            onInspectRepo={(fullName) => navigate('inspect', fullName)}
+            onOpenTokenModal={() => setTokenModalOpen(true)}
+          />
+        )}
+      </main>
+
+      <footer
+        className="border-t py-5 px-4 text-center text-xs"
+        style={{
+          borderColor: 'var(--border-muted)',
+          color: 'var(--text-muted)',
+        }}
+      >
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>{t('footerNote')}</span>
+          <span className="mono">{t('footerZeroBackend')}</span>
+        </div>
+      </footer>
+
+      <TokenModal
+        open={tokenModalOpen}
+        onClose={() => setTokenModalOpen(false)}
+        onTokenChanged={setHasToken}
+      />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <AppShell />
+    </I18nProvider>
+  );
+}
+export default App;

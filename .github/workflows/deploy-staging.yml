@@ -1,0 +1,94 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.meta.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute Pages base path & staging URL
+        id: meta
+        shell: bash
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO="${{ github.event.repository.name }}"
+          REPO_LOWER=$(echo "$REPO" | tr '[:upper:]' '[:lower:]')
+          if [ "$REPO_LOWER" = "${OWNER}.github.io" ]; then
+            BASE="/staging/"
+            URL="https://${OWNER}.github.io/staging/"
+          else
+            BASE="/${REPO}/staging/"
+            URL="https://${OWNER}.github.io/${REPO}/staging/"
+          fi
+          echo "base=${BASE}" >> "$GITHUB_OUTPUT"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build staging bundle
+        env:
+          VITE_BASE_PATH: ${{ steps.meta.outputs.base }}
+          VITE_APP_ENV: staging
+          VITE_COMMIT_SHA: ${{ github.sha }}
+        run: npm run build
+
+      - name: Prepare gh-pages branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages:gh-pages
+            git worktree add gh-pages-site gh-pages
+          else
+            git worktree add --orphan -b gh-pages gh-pages-site
+          fi
+
+      - name: Sync staging build into /staging/
+        run: |
+          node .github/scripts/publish-subpath.mjs \
+            --mode publish \
+            --subpath staging \
+            --dist dist \
+            --worktree gh-pages-site
+
+      - name: Commit and push gh-pages
+        shell: bash
+        working-directory: gh-pages-site
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+          else
+            git commit -m "chore(staging): deploy ${{ github.sha }}"
+            git push origin gh-pages
+          fi
