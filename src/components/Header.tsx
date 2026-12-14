@@ -35,9 +35,9 @@ export function Header({
         borderColor: 'var(--border-default)',
       }}
     >
-      <div className="max-w-6xl mx-auto pl-4 pr-16 sm:pl-6 sm:pr-20 xl:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto pl-4 pr-16 sm:pl-6 sm:pr-20 xl:px-6 min-h-16 flex flex-wrap items-center justify-between gap-3 py-2 sm:h-16 sm:flex-nowrap sm:py-0">
         {/* Brand + Navigation */}
-        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-6 min-w-0">
           <button
             type="button"
             onClick={() => onSelectTab('inspect')}
@@ -57,7 +57,7 @@ export function Header({
             </span>
           </button>
 
-          <nav className="flex items-center gap-1 p-1 rounded-lg surface-subtle" aria-label="Primary">
+          <nav className="flex shrink-0 items-center gap-1 p-1 rounded-lg surface-subtle" aria-label="Primary">
             <button
               type="button"
               onClick={() => onSelectTab('inspect')}
@@ -88,7 +88,7 @@ export function Header({
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="ml-auto flex items-center gap-2 shrink-0">
           {/* Language selector */}
           <label className="relative flex items-center">
             <Globe
