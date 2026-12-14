@@ -4,8 +4,9 @@ import { EnvironmentBanner } from './components/EnvironmentBanner';
 import { Header, type AppTab } from './components/Header';
 import { InspectView } from './components/InspectView';
 import { DiscoverView } from './components/DiscoverView';
-import { TokenModal } from './components/TokenModal';
+import { TokenModal, type SettingsModalTab } from './components/TokenModal';
 import { getStoredToken, subscribeRateLimit } from './lib/githubApi';
+import { hasActiveAiKey } from './lib/aiSearch';
 import { applyTheme, getStoredTheme, toggleQuickTheme, type ThemeMode } from './lib/theme';
 import type { RateLimitInfo } from './types/github';
 
@@ -23,7 +24,14 @@ function AppShell() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredTheme());
   const [rateLimit, setRateLimit] = useState<RateLimitInfo | null>(null);
   const [hasToken, setHasToken] = useState<boolean>(() => Boolean(getStoredToken()));
+  const [hasAiKey, setHasAiKey] = useState<boolean>(() => hasActiveAiKey());
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsModalTab>('github');
+
+  const openSettingsModal = (tab: SettingsModalTab = 'github') => {
+    setSettingsTab(tab);
+    setTokenModalOpen(true);
+  };
 
   // Subscribe to GitHub API rate limit updates
   useEffect(() => subscribeRateLimit(setRateLimit), []);
@@ -79,7 +87,7 @@ function AppShell() {
         onToggleTheme={handleToggleTheme}
         rateLimit={rateLimit}
         hasToken={hasToken}
-        onOpenTokenModal={() => setTokenModalOpen(true)}
+        onOpenTokenModal={() => openSettingsModal('github')}
       />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -87,12 +95,13 @@ function AppShell() {
           <InspectView
             selectedRepo={route.repo}
             onSelectRepo={(fullName) => navigate('inspect', fullName)}
-            onOpenTokenModal={() => setTokenModalOpen(true)}
+            onOpenTokenModal={() => openSettingsModal('github')}
           />
         ) : (
           <DiscoverView
             onInspectRepo={(fullName) => navigate('inspect', fullName)}
-            onOpenTokenModal={() => setTokenModalOpen(true)}
+            onOpenTokenModal={(tab) => openSettingsModal(tab ?? 'github')}
+            hasAiKey={hasAiKey}
           />
         )}
       </main>
@@ -112,8 +121,10 @@ function AppShell() {
 
       <TokenModal
         open={tokenModalOpen}
+        initialTab={settingsTab}
         onClose={() => setTokenModalOpen(false)}
         onTokenChanged={setHasToken}
+        onAiConfigChanged={setHasAiKey}
       />
     </div>
   );

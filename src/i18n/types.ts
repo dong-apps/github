@@ -174,4 +174,66 @@ export interface TranslationDict {
   loadingDiscover: string;
   footerNote: string;
   footerZeroBackend: string;
+
+  // Phase 1: Bookmarklet
+  bookmarkletTitle: string;
+  bookmarkletDesc: string;
+  bookmarkletButton: string;
+  bookmarkletCopyCode: string;
+  bookmarkletCopied: string;
+
+  // Phase 1: History & Watchlist
+  watchlistSectionTitle: string;
+  watchlistEmpty: string;
+  watchlistCheckUpdates: string;
+  watchlistChecking: string;
+  watchlistNewReleaseBadge: string;
+  watchlistUpToDate: string;
+  watchlistNoRelease: string;
+  watchlistAddBtn: string;
+  watchlistWatchingBtn: string;
+  watchlistRemoveLabel: string;
+  historySectionTitle: string;
+  historyClearBtn: string;
+
+  // Phase 1: Top 5 Upvoted Issues
+  topIssuesTitle: string;
+  topIssuesSubtitle: string;
+  topIssuesLoadBtn: string;
+  topIssuesLoading: string;
+  topIssuesEmpty: string;
+  topIssuesError: string;
+  topIssuesComments: string;
+
+  // Phase 1: AI Natural-Language Search
+  aiSearchTitle: string;
+  aiSearchSubtitle: string;
+  aiSearchPlaceholder: string;
+  aiSearchSubmit: string;
+  aiSearchThinking: string;
+  aiSearchEngineLocal: string;
+  aiSearchEngineLlm: string;
+  aiSearchUnderstood: string;
+  aiSearchUpgradeHint: string;
+  aiSearchConfigureBtn: string;
+  aiSearchFallbackNote: string;
+  aiSearchExample1: string;
+  aiSearchExample2: string;
+  aiSearchExample3: string;
+
+  // Phase 1: Settings Modal AI Tab
+  settingsTabGithub: string;
+  settingsTabAi: string;
+  aiModalDesc: string;
+  aiModalProviderLabel: string;
+  aiModalProviderNone: string;
+  aiModalProviderGemini: string;
+  aiModalProviderOpenAi: string;
+  aiModalKeyLabel: string;
+  aiModalModelLabel: string;
+  aiModalBaseUrlLabel: string;
+  aiModalGetGeminiKey: string;
+  aiModalSave: string;
+  aiModalClear: string;
+  aiModalSaved: string;
 }

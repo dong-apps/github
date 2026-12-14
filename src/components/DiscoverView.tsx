@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  Bot,
   Check,
   Clock,
   Copy,
@@ -10,12 +11,14 @@ import {
   RotateCcw,
   Scale,
   Search,
+  Settings2,
   Sparkles,
   Star,
   XCircle,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type {
+  AiSearchPlan,
   DiscoverFilters,
   GitHubRepo,
   LicensePreset,
@@ -31,15 +34,24 @@ import {
   type QuickPreset,
 } from '../lib/searchQuery';
 import { GitHubApiError, searchRepositories } from '../lib/githubApi';
+import { hasActiveAiKey, planSearchWithAi } from '../lib/aiSearch';
 import { formatCompactNumber, formatRelativeDate } from '../lib/formatters';
 
 interface DiscoverViewProps {
   onInspectRepo: (fullName: string) => void;
-  onOpenTokenModal: () => void;
+  onOpenTokenModal: (tab?: 'github' | 'ai') => void;
+  hasAiKey?: boolean;
 }
 
-export function DiscoverView({ onInspectRepo, onOpenTokenModal }: DiscoverViewProps) {
+export function DiscoverView({
+  onInspectRepo,
+  onOpenTokenModal,
+  hasAiKey = hasActiveAiKey(),
+}: DiscoverViewProps) {
   const { t, locale } = useI18n();
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiThinking, setAiThinking] = useState(false);
+  const [aiPlan, setAiPlan] = useState<AiSearchPlan | null>(null);
   const [filters, setFilters] = useState<DiscoverFilters>(DEFAULT_DISCOVER_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<DiscoverFilters>(DEFAULT_DISCOVER_FILTERS);
   const [page, setPage] = useState(1);
@@ -95,9 +107,27 @@ export function DiscoverView({ onInspectRepo, onOpenTokenModal }: DiscoverViewPr
   };
 
   const handleReset = () => {
+    setAiPrompt('');
+    setAiPlan(null);
     setFilters(DEFAULT_DISCOVER_FILTERS);
     setPage(1);
     setAppliedFilters(DEFAULT_DISCOVER_FILTERS);
+  };
+
+  const handleAiSearch = async (promptOverride?: string) => {
+    const raw = (promptOverride ?? aiPrompt).trim();
+    if (!raw || aiThinking) return;
+    if (promptOverride !== undefined) setAiPrompt(raw);
+    setAiThinking(true);
+    try {
+      const plan = await planSearchWithAi(raw);
+      setAiPlan(plan);
+      setFilters(plan.filters);
+      setPage(1);
+      setAppliedFilters(plan.filters);
+    } finally {
+      setAiThinking(false);
+    }
   };
 
   const handleCopyQuery = async () => {
@@ -127,6 +157,140 @@ export function DiscoverView({ onInspectRepo, onOpenTokenModal }: DiscoverViewPr
 
   return (
     <div className="space-y-6">
+      {/* AI Natural-Language Search Hero */}
+      <section
+        className="surface-card rounded-2xl p-5 sm:p-6 border"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--accent-purple) 40%, var(--border-default))',
+        }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <Bot className="w-5 h-5" style={{ color: 'var(--accent-purple)' }} />
+              <h2 className="text-base sm:text-lg font-bold">{t('aiSearchTitle')}</h2>
+              <span
+                className="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                style={{
+                  backgroundColor: hasAiKey ? 'var(--accent-purple-bg)' : 'var(--accent-green-bg)',
+                  color: hasAiKey ? 'var(--accent-purple)' : 'var(--accent-green)',
+                }}
+              >
+                {hasAiKey ? t('aiSearchEngineLlm') : t('aiSearchEngineLocal')}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
+              {t('aiSearchSubtitle')}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenTokenModal('ai')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+            <span>{t('aiSearchConfigureBtn')}</span>
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleAiSearch();
+          }}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <input
+            type="text"
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            placeholder={t('aiSearchPlaceholder')}
+            className="flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2"
+            style={{
+              backgroundColor: 'var(--bg-canvas)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
+            }}
+          />
+          <button
+            type="submit"
+            disabled={aiThinking || !aiPrompt.trim()}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
+            style={{ backgroundColor: 'var(--accent-purple)' }}
+          >
+            {aiThinking ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>{aiThinking ? t('aiSearchThinking') : t('aiSearchSubmit')}</span>
+          </button>
+        </form>
+
+        {/* Natural-Language Examples */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          {[t('aiSearchExample1'), t('aiSearchExample2'), t('aiSearchExample3')].map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => void handleAiSearch(ex)}
+              className="px-2.5 py-1 rounded-full border text-left cursor-pointer transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-muted)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              “{ex}”
+            </button>
+          ))}
+        </div>
+
+        {/* AI Plan Feedback */}
+        {aiPlan && (
+          <div
+            className="mt-3.5 p-3 rounded-xl border text-xs space-y-1.5"
+            style={{
+              backgroundColor: 'var(--accent-purple-bg)',
+              borderColor: 'color-mix(in srgb, var(--accent-purple) 35%, transparent)',
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold" style={{ color: 'var(--accent-purple)' }}>
+                {t('aiSearchUnderstood')}
+              </span>
+              <span style={{ color: 'var(--text-primary)' }}>{aiPlan.explanation}</span>
+              <code
+                className="mono px-1.5 py-0.5 rounded ml-auto"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {aiPlan.query}
+              </code>
+            </div>
+            {aiPlan.fallbackNotice && (
+              <p style={{ color: 'var(--accent-amber)' }}>
+                {t('aiSearchFallbackNote', { reason: aiPlan.fallbackNotice })}
+              </p>
+            )}
+          </div>
+        )}
+
+        {!hasAiKey && !aiPlan && (
+          <p className="mt-2.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {t('aiSearchUpgradeHint')}
+          </p>
+        )}
+      </section>
+
       {/* Filter Control Panel */}
       <section className="surface-card rounded-2xl p-5 sm:p-6">
         <div className="mb-5">
@@ -414,7 +578,7 @@ export function DiscoverView({ onInspectRepo, onOpenTokenModal }: DiscoverViewPr
           {error.isRateLimit && (
             <button
               type="button"
-              onClick={onOpenTokenModal}
+              onClick={() => onOpenTokenModal('github')}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer shrink-0"
               style={{ backgroundColor: 'var(--accent-blue)' }}
             >
