@@ -1025,7 +1025,7 @@ export function DiscoverView({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5">
             {aiSummary.items.map((it) => (
               <button
                 key={it.fullName}
@@ -1113,7 +1113,7 @@ export function DiscoverView({
               onDismissRepo={(fullName) => setDismissed(dismissRepo(fullName))}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,350px),1fr))] gap-4">
               {visibleItems.map((repo) => {
                 const pkChecked = selectedForPk.includes(repo.full_name);
                 const seen = seenSet.has(repo.full_name.toLowerCase());
@@ -1125,7 +1125,7 @@ export function DiscoverView({
                 return (
                   <article
                     key={repo.id}
-                    className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-3.5 transition-shadow hover:shadow-md relative"
+                    className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-3.5 transition-shadow hover:shadow-md relative min-w-0"
                     style={{ opacity: seen ? 0.92 : 1 }}
                   >
                     <div>
@@ -1406,7 +1406,7 @@ export function DiscoverView({
           )}
 
           {/* Pagination */}
-          {totalCount > 12 && (
+          {totalCount > 24 && (
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 type="button"
@@ -1425,7 +1425,7 @@ export function DiscoverView({
               </span>
               <button
                 type="button"
-                disabled={page * 12 >= Math.min(totalCount, 1000)}
+                disabled={page * 24 >= Math.min(totalCount, 1000)}
                 onClick={() => setPage((p) => p + 1)}
                 className="px-4 py-2 rounded-xl border text-xs font-medium cursor-pointer disabled:opacity-40"
                 style={{

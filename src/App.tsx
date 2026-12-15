@@ -96,7 +96,11 @@ function AppShell() {
         onOpenTokenModal={() => openSettingsModal('github')}
       />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main
+        className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 transition-[max-width] duration-200 ${
+          route.tab === 'discover' ? 'max-w-[1840px]' : 'max-w-7xl'
+        }`}
+      >
         {route.tab === 'inspect' ? (
           <InspectView
             selectedRepo={route.repo}
@@ -124,7 +128,11 @@ function AppShell() {
           color: 'var(--text-muted)',
         }}
       >
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div
+          className={`mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 px-0 sm:px-2 lg:px-4 ${
+            route.tab === 'discover' ? 'max-w-[1840px]' : 'max-w-7xl'
+          }`}
+        >
           <span>
             {t('footerNote')} ·{' '}
             <a
