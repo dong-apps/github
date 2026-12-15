@@ -7,6 +7,7 @@ describe('buildGitHubSearchQuery', () => {
   it('builds a clean query with language, recency, stars, license, and archived filter', () => {
     const q = buildGitHubSearchQuery(
       {
+        ...DEFAULT_DISCOVER_FILTERS,
         keyword: 'markdown editor',
         language: 'TypeScript',
         updatedWithin: '30d',
