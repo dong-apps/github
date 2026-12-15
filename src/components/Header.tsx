@@ -35,7 +35,11 @@ export function Header({
         borderColor: 'var(--border-default)',
       }}
     >
-      <div className="max-w-6xl mx-auto pl-4 pr-16 sm:pl-6 sm:pr-20 xl:px-6 h-16 flex items-center justify-between gap-3">
+      <div
+        className={`mx-auto pl-4 pr-20 sm:pl-6 sm:pr-24 lg:pl-8 h-16 flex items-center justify-between gap-3 transition-[max-width] duration-200 ${
+          activeTab === 'discover' ? 'max-w-[1840px]' : 'max-w-7xl'
+        }`}
+      >
         {/* Brand + Navigation */}
         <div className="flex items-center gap-4 sm:gap-6 min-w-0">
           <button

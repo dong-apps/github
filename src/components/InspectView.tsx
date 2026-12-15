@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Compass,
   Copy,
   ExternalLink,
   GitCommitHorizontal,
@@ -21,9 +22,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import type { HealthSignal, HistoryEntry, InspectionResult, WatchlistEntry } from '../types/github';
+import type { DiscoverFilters, HealthSignal, HistoryEntry, InspectionResult, WatchlistEntry } from '../types/github';
 import { GitHubApiError, inspectRepository, parseRepoInput } from '../lib/githubApi';
 import { isBotCommit } from '../lib/healthEngine';
+import { buildSimilarRepoFilters } from '../lib/discoverCatalog';
+import { recordTasteSignal } from '../lib/discoverStorage';
 import { formatCompactNumber, formatRelativeDate } from '../lib/formatters';
 import {
   acknowledgeWatchUpdate,
@@ -42,6 +45,7 @@ import { HistoryWatchlistPanel } from './HistoryWatchlistPanel';
 import { TopIssuesCard } from './TopIssuesCard';
 import { FileExplorerCard } from './FileExplorerCard';
 import { ShareCardModal } from './ShareCardModal';
+import { ReplacementRadarCard } from './ReplacementRadarCard';
 
 const EXAMPLE_REPOS = [
   'cli/cli',
@@ -53,12 +57,14 @@ const EXAMPLE_REPOS = [
 interface InspectViewProps {
   selectedRepo: string | null;
   onSelectRepo: (fullName: string) => void;
+  onFindSimilar?: (filters: DiscoverFilters) => void;
   onOpenTokenModal: () => void;
 }
 
 export function InspectView({
   selectedRepo,
   onSelectRepo,
+  onFindSimilar,
   onOpenTokenModal,
 }: InspectViewProps) {
   const { t, locale } = useI18n();
@@ -90,6 +96,7 @@ export function InspectView({
         setResult(data);
         setInput(data.repo.full_name);
         setHistory(recordHistory(data));
+        recordTasteSignal(data.repo);
         setWatchlist(acknowledgeWatchUpdate(data.repo.full_name, data.latestRelease?.tag_name ?? null));
       } catch (err) {
         setResult(null);
@@ -492,6 +499,22 @@ export function InspectView({
                         );
                       })()}
 
+                      {onFindSimilar && (
+                        <button
+                          type="button"
+                          onClick={() => onFindSimilar(buildSimilarRepoFilters(result.repo))}
+                          className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--bg-subtle)',
+                            borderColor: 'var(--border-default)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <Compass className="w-3.5 h-3.5" />
+                          <span>{t('findSimilarBtn')}</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => setShareOpen(true)}
@@ -593,6 +616,14 @@ export function InspectView({
               </section>
             );
           })()}
+
+          {/* #08 Active Replacement Radar for Archived / Stale Repos */}
+          {(result.repo.archived || result.health.daysSinceLastPush > 365) && (
+            <ReplacementRadarCard
+              repo={result.repo}
+              onInspectRepo={(fullName) => onSelectRepo(fullName)}
+            />
+          )}
 
           {/* Smart Direct Download Card */}
           <DownloadCard repo={result.repo} release={result.latestRelease} />

@@ -196,6 +196,9 @@ export type UpdatedWithinPreset = 'any' | '30d' | '90d' | '180d' | '365d';
 export type StarsPreset = 'any' | '100+' | '500+' | '1000+' | '5000+' | '10000+' | 'rising';
 export type LicensePreset = 'any' | 'mit' | 'apache-2.0' | 'gpl-3.0' | 'bsd-3-clause';
 export type SortOption = 'best-match' | 'stars' | 'updated' | 'forks';
+export type PlatformPreset = 'any' | 'macos' | 'windows' | 'linux' | 'docker' | 'web' | 'android';
+export type CreatedWithinPreset = 'any' | '7d' | '30d' | '365d' | 'mature3y';
+export type TrendingWindow = 'none' | 'today' | 'week' | 'month';
 
 export interface DiscoverFilters {
   keyword: string;
@@ -205,6 +208,55 @@ export interface DiscoverFilters {
   license: LicensePreset;
   excludeArchived: boolean;
   sort: SortOption;
+  // Discover v2 extensions
+  platform: PlatformPreset;
+  hasHomepageOnly: boolean;
+  createdWithin: CreatedWithinPreset;
+  minStars: string;
+  maxStars: string;
+  excludeKeywords: string;
+  ownerFilter: string;
+  topic: string;
+  trendingWindow: TrendingWindow;
+  alternativeTo: string;
+}
+
+export interface SavedSearchView {
+  id: string;
+  name: string;
+  filters: DiscoverFilters;
+  createdAt: number;
+}
+
+export interface RepoCollection {
+  id: string;
+  name: string;
+  repos: Array<{
+    fullName: string;
+    description: string | null;
+    language: string | null;
+    stars: number;
+    addedAt: number;
+  }>;
+  createdAt: number;
+}
+
+export interface AiTopSummaryItem {
+  fullName: string;
+  summary: string;
+  bestFor: string;
+}
+
+export interface AiTopSummaryResult {
+  headline: string;
+  topPickFullName: string;
+  topPickReason: string;
+  items: AiTopSummaryItem[];
+}
+
+export interface RescueSuggestion {
+  id: 'widenDate' | 'lowerStars' | 'clearLanguage' | 'clearPlatform' | 'clearExcludes';
+  patch: Partial<DiscoverFilters>;
 }
 
 export interface GitHubIssueLabel {

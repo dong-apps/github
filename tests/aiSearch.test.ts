@@ -17,7 +17,8 @@ describe('parseNaturalLanguageLocally', () => {
     expect(plan.filters.license).toBe('mit');
     expect(plan.filters.stars).toBe('rising');
     expect(plan.filters.keyword).toContain('notes');
-    expect(plan.filters.keyword).toContain('macos');
+    expect(plan.filters.platform).toBe('macos');
+    expect(plan.query).toContain('macos');
     expect(plan.query).toContain('language:TypeScript');
     expect(plan.query).toContain('license:mit');
     expect(plan.query).toContain('stars:150..3000');
@@ -31,7 +32,8 @@ describe('parseNaturalLanguageLocally', () => {
 
     expect(plan.filters.language).toBe('Go');
     expect(plan.filters.stars).toBe('5000+');
-    expect(plan.filters.keyword).toContain('docker');
+    expect(plan.filters.platform).toBe('docker');
+    expect(plan.query).toContain('docker');
     expect(plan.filters.keyword).toContain('self-hosted');
   });
 

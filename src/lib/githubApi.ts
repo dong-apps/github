@@ -312,7 +312,7 @@ export async function searchRepositories(
 
   const params = new URLSearchParams({
     q: query,
-    per_page: '12',
+    per_page: '24',
     page: String(page),
   });
   if (sort !== 'best-match') {
